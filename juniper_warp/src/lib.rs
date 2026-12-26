@@ -389,7 +389,8 @@ where
             let req = GraphQLRequest::new(
                 qry.remove("query")
                     .ok_or_else(|| reject::custom(FilterError::MissingPathQuery))?,
-                qry.remove("operation_name"),
+                qry.remove("operationName")
+                    .or_else(|| qry.remove("operation_name")),
                 qry.remove("variables")
                     .map(|vs| serde_json::from_str(&vs))
                     .transpose()
@@ -639,6 +640,34 @@ mod tests {
                 String::from_utf8(response.body().to_vec()).unwrap(),
                 r#"{"data":{"hero":{"name":"R2-D2"}}}"#,
             );
+        }
+
+        #[tokio::test]
+        async fn get_with_operation_name() {
+            type Schema =
+                juniper::RootNode<Query, EmptyMutation<Database>, EmptySubscription<Database>>;
+
+            let schema = Schema::new(Query, EmptyMutation::new(), EmptySubscription::new());
+
+            let db = warp::any().map(Database::new);
+            let filter = warp::path("graphql2").and(make_graphql_filter(schema, db));
+
+            for name in ["operationName", "operation_name"] {
+                let response = request()
+                    .method("GET")
+                    .path(&format!(
+                        "/graphql2?query=query%20A%7Bhero%7Bid%7D%7D\
+                         query%20B%7Bhero%7Bname%7D%7D&{name}=B",
+                    ))
+                    .reply(&filter)
+                    .await;
+
+                assert_eq!(response.status(), http::StatusCode::OK);
+                assert_eq!(
+                    String::from_utf8(response.body().to_vec()).unwrap(),
+                    r#"{"data":{"hero":{"name":"R2-D2"}}}"#,
+                );
+            }
         }
 
         #[tokio::test]

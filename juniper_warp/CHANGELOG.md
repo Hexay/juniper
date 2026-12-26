@@ -6,6 +6,15 @@ All user visible changes to `juniper_warp` crate will be documented in this file
 
 
 
+## master
+
+### Fixed
+
+- Ignored `operationName` query parameter of GET requests in `make_graphql_filter()` and `make_graphql_filter_sync()` functions.
+
+
+
+
 ## [0.10.0] · 2026-10-30
 [0.10.0]: /../../tree/juniper_warp-v0.10.0/juniper_warp
 
